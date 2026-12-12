@@ -85,8 +85,10 @@ idf.py -B build-muse-spotpear-muma-v2 -DIDF_TARGET=esp32s3 \
 idf.py -B build-muse-spotpear-muma-v2 merge-bin   # build-.../merged-binary.bin
 ```
 
-CI는 [`.github/workflows/build.yml`](.github/workflows/build.yml)에서 같은 순서로 빌드하고
-`main`에 올라오면 `muma-v2-latest` 릴리스에 이미지를 붙입니다.
+CI 워크플로는 원래 `.github/workflows/build.yml`에 두는데, 이 저장소를 올린 GitHub 앱(Pickle)에
+`Workflows` 쓰기 권한이 없어서 지금은 같은 파일을 [`ci/build.yml`](ci/build.yml)로 올려 두었습니다.
+저장소 설정에서 앱 권한을 주거나 GitHub 웹에서 파일을 `.github/workflows/build.yml`로 한 번 옮기면
+같은 설정으로 빌드가 돌고, `main`에 올라올 때마다 `muma-v2-latest` 릴리스에 이미지가 붙습니다.
 
 ## 지금 확인된 것 / 확인하지 못한 것
 
