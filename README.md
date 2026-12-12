@@ -90,15 +90,17 @@ idf.py -B build-muse-spotpear-muma-v2 merge-bin   # build-.../merged-binary.bin
 CI 워크플로는 원래 `.github/workflows/build.yml`에 두는데, 이 저장소를 올린 GitHub 앱(Pickle)에
 `Workflows` 쓰기 권한이 없어서 지금은 같은 파일을 [`ci/build.yml`](ci/build.yml)로 올려 두었습니다.
 저장소 설정에서 앱 권한을 주거나 GitHub 웹에서 파일을 `.github/workflows/build.yml`로 한 번 옮기면
-같은 설정으로 빌드가 돌고, `main`에 올라올 때마다 `muma-v2-latest` 릴리스에 이미지가 붙습니다.
+같은 설정으로 빌드가 돌고, `main`에 올라올 때마다 `muma-v2-latest` 릴리스에 이미지가 붙습니다. 권한이 생겼다면 `ci/enable-workflow.sh`가 그 이동과 푸시를 한 번에 합니다.
 
 ## 지금 확인된 것 / 확인하지 못한 것
 
 * 확인됨: ESP-IDF v6.0.3 설정 생성과 빌드(GitHub Actions), 오버레이 설정이 생성된 `sdkconfig`에 그대로 반영되는지, 앱 파티션 크기.
 * 확인하지 못함: **실물 보드에서의 동작**. 이 저장소를 만든 쪽에 보드가 없어 화면 색/방향, 터치 좌표,
   스피커·마이크 게인, 페어링은 하드웨어에서 확인하지 않았습니다. 핀맵은 제조사 자료를 따랐으므로
-  화면이 뒤집혀 보이거나 터치가 어긋나면 `board_spotpear_muma_v2.c`의 `esp_lcd_panel_mirror()` /
-  `esp_lcd_panel_swap_xy()` / `tp_cfg.flags`를 조정하면 됩니다.
+  화면이 뒤집혀 보이거나 어긋나면 `board_spotpear_muma_v2.c`에서 조정하면 됩니다:
+  상하 반전은 `esp_lcd_panel_mirror()`, 축 교환은 `esp_lcd_panel_swap_xy()`,
+  위아래로 밀려 보이면 `esp_lcd_panel_set_gap(s_panel, 0, 80)` 같은 오프셋,
+  터치는 `tp_cfg.flags`의 `mirror_x`/`mirror_y`/`swap_xy`입니다.
 
 ## 출처와 라이선스
 
