@@ -1,0 +1,41 @@
+# Copyright (c) Meta Platforms, Inc. and affiliates.
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+# SpotPear Muma v2 (sp-esp32-s3-1.54-muma) touch version: 1.54" 240x240
+# ST7789 IPS on SPI, CST816 touch, ES8311 codec with an NS4150B amp, BOOT on
+# GPIO0, RGB LED on GPIO48 (unused), microSD (unused).
+# ESP32-S3R8: 16 MB flash, 8 MB octal PSRAM; native USB Serial/JTAG 303a:1001.
+# Reference: xiaozhi-esp32's main/boards/sp-esp32-s3-1.54-muma (Spotpear's own
+# board support) and the vendor pin table linked in
+# components/muse/boards/board_spotpear_muma_v2.c.
+# Load after sdkconfig.defaults and sdkconfig.muse.
+CONFIG_IDF_TARGET="esp32s3"
+CONFIG_MUSE_DEVICE_MODEL_ID="muse-gadget-spotpear-muma-v2"
+CONFIG_MUSE_DEVICE_MODEL_NAME="Muma v2"
+CONFIG_MUSE_BOARD_SPOTPEAR_MUMA_V2=y
+CONFIG_HOMEHUB_BUTTON_GPIO=0
+CONFIG_ESPTOOLPY_FLASHSIZE_16MB=y
+CONFIG_ESPTOOLPY_FLASHSIZE="16MB"
+CONFIG_ESPTOOLPY_FLASHMODE_DIO=y
+CONFIG_ESP_CONSOLE_USB_SERIAL_JTAG=y
+CONFIG_SPIRAM=y
+CONFIG_SPIRAM_MODE_OCT=y
+CONFIG_SPIRAM_SPEED_80M=y
+CONFIG_SPIRAM_IGNORE_NOTFOUND=n
+CONFIG_FREERTOS_TASK_CREATE_ALLOW_EXT_MEM=y
+CONFIG_BT_NIMBLE_MEM_ALLOC_MODE_EXTERNAL=y
+CONFIG_ESP_PHY_INIT_DATA_IN_PARTITION=n
+# Store the SDK token only in the ignored build directory's sdkconfig, or set it
+# over the console after flashing (`>sdk_token=mgst_...`): this overlay is in a
+# public repository and must never carry one.

@@ -1,0 +1,179 @@
+# Builds the SpotPear Muma v2 (sp-esp32-s3-1.54-muma, touch version) firmware
+# with ESP-IDF v6.0.3, uploads the images as a workflow artifact and attaches
+# them to a rolling release.
+#
+# This repository holds Meta's muse-gadget-sdk (esp32/, protocols/, xplat/)
+# plus this one board port, so the only profile built here is
+# devices/sdkconfig.muse-spotpear-muma-v2 on top of sdkconfig.defaults and
+# sdkconfig.muse.
+#
+# The build carries no SDK token and never may: the repository is public. A
+# gadget takes its token over its USB console after flashing
+# (`>sdk_token=mgst_...`), and the web flasher does the same.
+name: Muma v2 firmware
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  BOARD: spotpear-muma-v2
+  BUILD_DIR: build-muse-spotpear-muma-v2
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: ESP-IDF v6.0.3 build
+    runs-on: ubuntu-latest
+    container:
+      image: espressif/idf:v6.0.3
+      options: --user root
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      # The component manager's downloads (LVGL, esp_codec_dev, the panel and
+      # touch drivers) and ccache's objects survive between runs, so a change
+      # to this board's own source rebuilds in a few minutes.
+      - name: Cache the managed components
+        uses: actions/cache@v4
+        with:
+          path: esp32/managed_components
+          key: managed-${{ env.BOARD }}-${{ hashFiles('esp32/components/*/idf_component.yml', 'esp32/main/idf_component.yml') }}
+          restore-keys: |
+            managed-${{ env.BOARD }}-
+
+      - name: Cache ccache
+        uses: actions/cache@v4
+        with:
+          path: /root/.ccache
+          key: ccache-${{ env.BOARD }}-${{ github.sha }}
+          restore-keys: |
+            ccache-${{ env.BOARD }}-
+
+      - name: Build
+        working-directory: esp32
+        run: |
+          set -euo pipefail
+          . "$IDF_PATH/export.sh"
+          export CCACHE_ENABLE=1
+          idf.py -B "$BUILD_DIR" \
+            -DIDF_TARGET=esp32s3 \
+            -DSDKCONFIG="$BUILD_DIR/sdkconfig" \
+            -DSDKCONFIG_DEFAULTS="sdkconfig.defaults;devices/sdkconfig.muse;devices/sdkconfig.muse-$BOARD" \
+            build
+
+      - name: Check that the board overlay reached the generated config
+        working-directory: esp32
+        env:
+          OVERLAY: devices/sdkconfig.muse-spotpear-muma-v2
+          GEN: build-muse-spotpear-muma-v2/sdkconfig
+        run: |
+          python3 - <<'PY'
+          import os, sys
+          overlay, gen = os.environ["OVERLAY"], os.environ["GEN"]
+          applied = {}
+          for line in open(gen, encoding="utf-8"):
+              if line.startswith("CONFIG_") and "=" in line:
+                  k, v = line.rstrip("\n").split("=", 1)
+                  applied[k] = v
+          bad = []
+          for line in open(overlay, encoding="utf-8"):
+              line = line.strip()
+              if not line.startswith("CONFIG_"):
+                  continue
+              k, _, want = line.partition("=")
+              got = applied.get(k)
+              if want == "n":
+                  if got is not None and got != "n":
+                      bad.append(f"{line} (is {got})")
+              elif got != want:
+                  bad.append(f"{line} (is {got})")
+          for b in bad:
+              print(f"::error::not applied: {b}")
+          print(f"{len(bad)} line(s) of {overlay} not applied; {len(applied)} settings generated")
+          sys.exit(1 if bad else 0)
+          PY
+
+      - name: Merge the images into one flashable file
+        working-directory: esp32
+        run: |
+          set -euo pipefail
+          . "$IDF_PATH/export.sh"
+          idf.py -B "$BUILD_DIR" merge-bin
+          ls -l "$BUILD_DIR"/merged-binary.bin
+
+      - name: Collect the images
+        working-directory: esp32
+        run: |
+          set -euo pipefail
+          out="out/$BOARD"
+          mkdir -p "$out"
+          # One file for a single write-flash 0x0 (esptool, Flash Download Tool).
+          cp "$BUILD_DIR"/merged-binary.bin "$out"/muse-gadget-muma-v2.bin
+          # The separate images and their addresses, for `write-flash @flash_args`.
+          cp "$BUILD_DIR"/bootloader/bootloader.bin "$out"/
+          cp "$BUILD_DIR"/partition_table/partition-table.bin "$out"/
+          cp "$BUILD_DIR"/ota_data_initial.bin "$out"/
+          cp "$BUILD_DIR"/muse-gadget.bin "$out"/
+          cp "$BUILD_DIR"/flash_args "$out"/
+          cp "$BUILD_DIR"/sdkconfig "$out"/sdkconfig.txt
+          cp version.txt "$out"/idf-app-version.txt
+          cat "$BUILD_DIR"/flash_args
+          ls -l "$out"
+
+      - name: Upload the firmware
+        uses: actions/upload-artifact@v4
+        with:
+          name: muse-gadget-muma-v2-${{ github.sha }}
+          path: esp32/out/${{ env.BOARD }}
+          retention-days: 90
+          if-no-files-found: error
+
+      - name: Upload the images for the release job
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-images
+          path: esp32/out/${{ env.BOARD }}/*
+          retention-days: 7
+          if-no-files-found: error
+
+  # A downloadable copy that needs no GitHub login: the rolling release
+  # `muma-v2-latest` always holds the newest green build.
+  release:
+    name: Publish muma-v2-latest
+    needs: build
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: release-images
+          path: images
+
+      - name: Attach the images to the rolling release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          ls -l images
+          if ! gh release view muma-v2-latest > /dev/null 2>&1; then
+            gh release create muma-v2-latest \
+              --title "Muma v2 firmware (ESP-IDF v6.0.3)" \
+              --notes "Rolling build of the SpotPear Muma v2 port. Flash muse-gadget-muma-v2.bin at 0x0, then set the SDK token on the gadget's USB console with >sdk_token=mgst_..." \
+              --target main
+          fi
+          gh release upload muma-v2-latest images/* --clobber
