@@ -25,8 +25,10 @@ GitHub Actions에서 **ESP-IDF v6.0.3**으로 빌드해 바로 플래시할 수 
 
 ## 펌웨어 받기
 
-* **Release(로그인 없이 다운로드)**: <https://github.com/kjhliebe/muse-muma-v2/releases/tag/muma-v2-latest>
-  — `muse-gadget-muma-v2.bin` 하나만 받으면 됩니다.
+* **저장소 안의 빌드 결과물(로그인 불필요)**: [`firmware/muse-gadget-muma-v2.bin`](firmware/muse-gadget-muma-v2.bin)
+  — 2026-12-12에 ESP-IDF v6.0.3으로 직접 빌드한 이미지입니다.
+* **Release**: <https://github.com/kjhliebe/muse-muma-v2/releases/tag/muma-v2-latest>
+  — CI가 한 번 돌면 빌드 이미지가 여기에도 붙습니다.
 * **Actions artifact**: `Actions` → 최근 성공한 `Muma v2 firmware` 실행 → `muse-gadget-muma-v2-*` (GitHub 로그인 필요).
 
 ## 플래시하기 (Windows)
