@@ -39,3 +39,9 @@ CONFIG_ESP_PHY_INIT_DATA_IN_PARTITION=n
 # Store the SDK token only in the ignored build directory's sdkconfig, or set it
 # over the console after flashing (`>sdk_token=mgst_...`): this overlay is in a
 # public repository and must never carry one.
+
+# Korean (and other CJK) captions and live voice calls with Muse. The CJK
+# caption font is GNU Unifont's 16x16 bitmaps (about 1.2 MB of flash); calls
+# start on a tap of the talk button, and holding it still sends a voice note.
+CONFIG_MUSE_CJK_FONT=y
+CONFIG_MUSE_REALTIME_VOICE=y
